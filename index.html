@@ -30,6 +30,19 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .logo { width: 150px; height: 50px; object-fit: contain; display: block; }
     </style>
+    <!-- Modifiez le bloc des boutons dans le header de index.html pour ajouter le lien marchand -->
+<div class="flex items-center gap-2">
+    <!-- Bouton pour basculer vers l'espace marchand -->
+    <a href="supplybox_merchant_app_2.html" class="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-md shadow-brand-600/20">
+        <i class="ph-bold ph-storefront text-base"></i>
+        <span>Espace Marchand</span>
+    </a>
+
+    <button id="push-btn" onclick="togglePushNotifications()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all">
+        <i id="push-icon" class="ph-bold ph-bell-simple text-amber-400 text-base"></i>
+        <span id="push-text" class="hidden sm:inline">Alertes VIP</span>
+    </button>
+</div>
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-full pb-20 md:pb-8 selection:bg-brand-500 selection:text-white">
 
