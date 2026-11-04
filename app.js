@@ -1,17 +1,17 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
 
-// Configuration propre et correcte de Supabase
+// Configuration Supabase officielle
 const SUPABASE_URL = 'https://btkvexlwkxobuylycnug.supabase.co'
 const SUPABASE_ANON_KEY = 'sb_publishable_SsmIsG5aQF9xK3TRZRCdVw_WaQjmlhk'
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 
 // Canal officiel rattaché
-const OFFICIAL_SUPPORT_PHONE = '92485866'
+export const OFFICIAL_SUPPORT_PHONE = '92485866'
 
 let allProducts = []
 
 // Charger les produits et les marchands depuis Supabase
-async function fetchProductsFromSupabase() {
+export async function fetchProductsFromSupabase() {
     const { data, error } = await supabase
         .from('products')
         .select(`
@@ -28,7 +28,7 @@ async function fetchProductsFromSupabase() {
 
     if (error) {
         console.error("Erreur de chargement des produits :", error)
-        return
+        return []
     }
 
     // Mapper les données pour la grille client
@@ -45,17 +45,19 @@ async function fetchProductsFromSupabase() {
         description: item.description
     }))
 
-    if (typeof renderVIPCarousel === 'function') renderVIPCarousel()
-    if (typeof filterProducts === 'function') filterProducts()
+    if (typeof window.renderVIPCarousel === 'function') window.renderVIPCarousel(allProducts)
+    if (typeof window.filterProducts === 'function') window.filterProducts(allProducts)
+
+    return allProducts
 }
 
 // Publication d'un produit par un marchand avec image compressée
-async function publishProductToSupabase(productData) {
+export async function publishProductToSupabase(productData) {
     const merchantSession = JSON.parse(localStorage.getItem('sb_merchant_session') || '{}')
 
     if (!merchantSession.id) {
         alert("Veuillez vous connecter à votre compte marchand.")
-        return
+        return false
     }
 
     const { data, error } = await supabase
@@ -73,35 +75,18 @@ async function publishProductToSupabase(productData) {
 
     if (error) {
         alert("Erreur lors de la publication : " + error.message)
+        return false
     } else {
         alert("Article publié avec succès sur SupplyBox !")
-        fetchProductsFromSupabase()
-    }
-}
-
-// Envoi d'une demande de support vers le canal officiel 92485866
-async function sendSupportRequest(subject) {
-    const merchantSession = JSON.parse(localStorage.getItem('sb_merchant_session') || '{}')
-    
-    const { error } = await supabase
-        .from('support_tickets')
-        .insert([
-            {
-                merchant_id: merchantSession.id || null,
-                subject: subject,
-                assigned_phone: OFFICIAL_SUPPORT_PHONE
-            }
-        ])
-
-    if (!error) {
-        window.open(`https://wa.me/228${OFFICIAL_SUPPORT_PHONE}?text=${encodeURIComponent('Demande de support SupplyBox : ' + subject)}`, '_blank')
+        await fetchProductsFromSupabase()
+        return true
     }
 }
 
 // Synchronisation temps réel
 supabase
   .channel('public:products')
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, payload => {
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
     fetchProductsFromSupabase()
   })
   .subscribe()
