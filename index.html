@@ -9,8 +9,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- SDK Supabase -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script>
         tailwind.config = {
@@ -30,7 +28,6 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .logo { width: 150px; height: 50px; object-fit: contain; display: block; }
     </style>
-
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-full pb-20 md:pb-8 selection:bg-brand-500 selection:text-white">
 
@@ -48,10 +45,18 @@
                     </div>
                 </div>
 
-                <button id="push-btn" onclick="togglePushNotifications()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all">
-                    <i id="push-icon" class="ph-bold ph-bell-simple text-amber-400 text-base"></i>
-                    <span id="push-text" class="hidden sm:inline">Alertes VIP</span>
-                </button>
+                <div class="flex items-center gap-2">
+                    <!-- Bouton pour Devenir Marchand / Accéder à l'espace Vendeur -->
+                    <a href="supplybox_merchant_app.html" class="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-md shadow-brand-600/20">
+                        <i class="ph-bold ph-storefront text-base"></i>
+                        <span>Espace Marchand</span>
+                    </a>
+
+                    <button id="push-btn" onclick="togglePushNotifications()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all">
+                        <i id="push-icon" class="ph-bold ph-bell-simple text-amber-400 text-base"></i>
+                        <span id="push-text" class="hidden sm:inline">Alertes VIP</span>
+                    </button>
+                </div>
             </div>
 
             <div class="relative">
@@ -62,7 +67,7 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 py-4 space-y-6">
-        <!-- Section Offres Flash VIP -->
+        <!-- Offres Flash VIP -->
         <section class="space-y-3">
             <div class="flex items-center justify-between">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
@@ -73,7 +78,7 @@
             <div id="vip-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-2 scroll-smooth"></div>
         </section>
 
-        <!-- Filtres par Quartier & Catégorie -->
+        <!-- Filtres Quartier & Catégorie -->
         <section class="space-y-3">
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
                 <span class="text-xs text-slate-400 flex items-center gap-1 whitespace-nowrap"><i class="ph-bold ph-map-pin"></i> Quartier :</span>
@@ -102,112 +107,43 @@
         </section>
     </main>
 
-    <!-- JavaScript Logique Client & Supabase Live Sync -->
-    <script>
-        // Remplacez par vos identifiants Supabase réels
-        const SUPABASE_URL = 'VOTRE_SUPABASE_URL';
-        const SUPABASE_ANON_KEY = 'VOTRE_SUPABASE_ANON_KEY';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    <!-- Footer Support Officiel -->
+    <footer class="max-w-6xl mx-auto px-4 py-6 border-t border-slate-800 text-center text-xs text-slate-500 space-y-1">
+        <p>SupplyBox Togo © 2026 - Plateforme E-commerce pour Marchands à Lomé</p>
+        <p>Canal Officiel & Support Client : <a href="https://wa.me/22892485866" class="text-brand-400 underline">+228 92 48 58 66</a> | Email : <a href="mailto:devjunior33@gmail.com" class="text-slate-400 underline">devjunior33@gmail.com</a></p>
+    </footer>
 
-        let allProducts = [];
+    <!-- JS Logic -->
+    <script type="module">
+        import { fetchProductsFromSupabase } from './app.js';
+
+        let productsData = [];
         let selectedQuarter = "Tous";
         let selectedCategory = "Toutes";
+
         const QUARTERS = ["Tous", "Déckon", "Adidogomé", "Hedzranawoé", "Tokoin", "Agbalépédou", "Kodjoviakopé", "Bè"];
         const CATEGORIES = ["Toutes", "Électronique", "Mode & Vêtements", "Maison & Électroménager", "Beauté & Santé"];
 
-        window.addEventListener('DOMContentLoaded', () => {
-            renderFilters();
-            fetchProductsFromSupabase();
-
-            // Écouteur Realtime Supabase pour synchronisation instantanée
-            supabaseClient
-                .channel('public:products')
-                .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
-                    fetchProductsFromSupabase();
-                })
-                .subscribe();
-        });
-
-        async function fetchProductsFromSupabase() {
-            const { data, error } = await supabaseClient
-                .from('products')
-                .select(`*, merchants ( store_name, whatsapp, quarter, plan_type )`)
-                .order('created_at', { ascending: false });
-
-            if (error) {
-                console.error("Erreur de chargement Supabase:", error);
-                // Fallback de démonstration si les clés ne sont pas encore configurées
-                allProducts = getMockFallbackProducts();
-            } else if (data && data.length > 0) {
-                allProducts = data.map(item => ({
-                    id: item.id,
-                    title: item.title,
-                    price: item.price,
-                    category: item.category,
-                    quarter: item.merchants?.quarter || 'Lomé',
-                    merchant: item.merchants?.store_name || 'Boutique SupplyBox',
-                    merchantType: item.merchants?.plan_type || 'FREE',
-                    whatsapp: item.merchants?.whatsapp || '22892583356',
-                    image: item.image,
-                    description: item.description
-                }));
-            } else {
-                allProducts = getMockFallbackProducts();
-            }
-
-            renderVIPCarousel();
-            filterProducts();
-        }
-
-        function getMockFallbackProducts() {
-            return [
-                {
-                    id: 1,
-                    title: "iPhone 13 Pro Max 256GB Impeccable",
-                    price: 450000,
-                    category: "Électronique",
-                    quarter: "Déckon",
-                    merchant: "Déckon Tech Store",
-                    merchantType: "VIP",
-                    whatsapp: "22892583356",
-                    image: "https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=500&q=80",
-                    description: "iPhone en parfait état, vendu avec accessoires d'origine."
-                }
-            ];
-        }
-
-        function formatPrice(amount) {
-            return new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
-        }
-
-        function renderFilters() {
-            document.getElementById('quarter-filters').innerHTML = QUARTERS.map(q => `
-                <button onclick="setQuarter('${q}')" class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${selectedQuarter === q ? 'bg-brand-600 text-white shadow' : 'bg-slate-800 text-slate-300'}">${q}</button>
-            `).join('');
-
-            document.getElementById('category-filters').innerHTML = CATEGORIES.map(c => `
-                <button onclick="setCategory('${c}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === c ? 'bg-accent-500 text-white shadow' : 'bg-slate-800 text-slate-300'}">${c}</button>
-            `).join('');
-        }
-
-        function renderVIPCarousel() {
+        window.renderVIPCarousel = function(data) {
+            productsData = data || productsData;
             const carousel = document.getElementById('vip-carousel');
-            const vipProducts = allProducts.filter(p => p.merchantType === 'VIP');
-            carousel.innerHTML = vipProducts.map(p => `
+            const vip = productsData.filter(p => p.merchantType === 'VIP');
+            carousel.innerHTML = vip.map(p => `
                 <div class="min-w-[240px] bg-slate-800 border border-amber-500/30 p-2.5 rounded-2xl flex gap-3 items-center">
                     <img src="${p.image}" class="w-16 h-16 rounded-xl object-cover">
                     <div class="flex-1 min-w-0">
                         <span class="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full">VIP</span>
                         <h4 class="text-xs font-bold text-white truncate">${p.title}</h4>
-                        <p class="text-xs font-extrabold text-brand-500">${formatPrice(p.price)}</p>
+                        <p class="text-xs font-extrabold text-brand-500">${new Intl.NumberFormat('fr-FR').format(p.price)} FCFA</p>
                     </div>
                 </div>
             `).join('');
-        }
+        };
 
-        function filterProducts() {
+        window.filterProducts = function(data) {
+            productsData = data || productsData;
             const query = document.getElementById('search-input').value.toLowerCase();
-            const filtered = allProducts.filter(p => {
+            const filtered = productsData.filter(p => {
                 return (selectedQuarter === "Tous" || p.quarter === selectedQuarter) &&
                        (selectedCategory === "Toutes" || p.category === selectedCategory) &&
                        (p.title.toLowerCase().includes(query) || p.merchant.toLowerCase().includes(query));
@@ -236,7 +172,7 @@
                             <h3 class="text-xs font-bold text-white line-clamp-2">${p.title}</h3>
                         </div>
                         <div class="pt-2 border-t border-slate-700 space-y-2">
-                            <p class="text-sm font-black text-brand-500">${formatPrice(p.price)}</p>
+                            <p class="text-sm font-black text-brand-500">${new Intl.NumberFormat('fr-FR').format(p.price)} FCFA</p>
                             <a href="https://wa.me/228${p.whatsapp}?text=Bonjour, intéressé par ${encodeURIComponent(p.title)} vu sur SupplyBox Togo." target="_blank" class="w-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold py-2 rounded-xl flex items-center justify-center gap-1.5 shadow">
                                 <i class="ph-bold ph-whatsapp-logo text-base"></i> Commander
                             </a>
@@ -244,12 +180,27 @@
                     </div>
                 </div>
             `).join('');
+        };
+
+        window.setQuarter = function(q) { selectedQuarter = q; renderFilters(); filterProducts(); };
+        window.setCategory = function(c) { selectedCategory = c; renderFilters(); filterProducts(); };
+        window.resetFilters = function() { selectedQuarter = "Tous"; selectedCategory = "Toutes"; document.getElementById('search-input').value = ""; renderFilters(); filterProducts(); };
+        window.togglePushNotifications = function() { alert("Alertes VIP Push activées ! Vous recevrez les notifications à Lomé."); };
+
+        function renderFilters() {
+            document.getElementById('quarter-filters').innerHTML = QUARTERS.map(q => `
+                <button onclick="setQuarter('${q}')" class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${selectedQuarter === q ? 'bg-brand-600 text-white shadow' : 'bg-slate-800 text-slate-300'}">${q}</button>
+            `).join('');
+
+            document.getElementById('category-filters').innerHTML = CATEGORIES.map(c => `
+                <button onclick="setCategory('${c}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === c ? 'bg-accent-500 text-white shadow' : 'bg-slate-800 text-slate-300'}">${c}</button>
+            `).join('');
         }
 
-        function setQuarter(q) { selectedQuarter = q; renderFilters(); filterProducts(); }
-        function setCategory(c) { selectedCategory = c; renderFilters(); filterProducts(); }
-        function resetFilters() { selectedQuarter = "Tous"; selectedCategory = "Toutes"; document.getElementById('search-input').value = ""; renderFilters(); filterProducts(); }
-        function togglePushNotifications() { alert("Alertes VIP Push activées ! Vous recevrez les notifications à Lomé."); }
+        window.addEventListener('DOMContentLoaded', () => {
+            renderFilters();
+            fetchProductsFromSupabase();
+        });
     </script>
 </body>
 </html>
