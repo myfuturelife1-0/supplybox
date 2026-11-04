@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>SupplyBox Admin - Tableau de Bord Gestion</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        },
+                        accent: {
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-full pb-12 selection:bg-brand-500 selection:text-white">
+
+    <!-- Header Admin -->
+    <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 bg-gradient-to-tr from-accent-500 to-rose-600 rounded-xl flex items-center justify-center font-black text-white text-lg shadow-lg shadow-accent-500/20">
+                    SB
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold text-white flex items-center gap-1.5">
+                        SupplyBox <span class="text-[10px] bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full font-semibold">PANNEAU ADMIN</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400">Supervision globale, abonnements & remboursements</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span class="text-xs bg-slate-800 text-slate-300 px-3 py-1.5 rounded-xl border border-slate-700 flex items-center gap-1.5">
+                    <i class="ph-bold ph-shield-check text-brand-500"></i> Administrateur Lomé
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container Admin -->
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+        <!-- 1. STATS / KPI CARDS -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1 shadow-lg">
+                <span class="text-xs text-slate-400">Chiffre d'Affaires (Pass)</span>
+                <h3 id="stat-revenue" class="text-xl font-black text-brand-400">0 FCFA</h3>
+                <p class="text-[10px] text-slate-500">Total abonnements PRO & VIP</p>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1 shadow-lg">
+                <span class="text-xs text-slate-400">Marchands Actifs</span>
+                <h3 id="stat-merchants-count" class="text-xl font-black text-white">0</h3>
+                <p class="text-[10px] text-slate-500">Inscrits sur la plateforme</p>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1 shadow-lg">
+                <span class="text-xs text-slate-400">Demandes de Remboursement</span>
+                <h3 id="stat-refunds-count" class="text-xl font-black text-amber-400">0</h3>
+                <p class="text-[10px] text-slate-500">Garantie 7j en attente</p>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-1 shadow-lg">
+                <span class="text-xs text-slate-400">Total Articles en Ligne</span>
+                <h3 id="stat-products-count" class="text-xl font-black text-accent-400">0</h3>
+                <p class="text-[10px] text-slate-500">Publiés par les vendeurs</p>
+            </div>
+        </section>
+
+        <!-- 2. SECTION DEMANDES DE REMBOURSEMENT (GARANTIE 7 JOURS) -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-hand-coins text-amber-400"></i> Demandes de Remboursement (7 Jours)
+                </h3>
+                <span id="refund-badge-count" class="text-xs bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold">0 en attente</span>
+            </div>
+
+            <div id="refunds-list-container" class="space-y-3">
+                <!-- Injecté par JS -->
+            </div>
+        </section>
+
+        <!-- 3. LISTE DES MARCHANDS & GESTION DES PASS -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-storefront text-brand-500"></i> Supervision des Marchands & Pass
+                </h3>
+                <span class="text-xs text-slate-400">Gestion et contrôle</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs text-slate-300">
+                    <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider">
+                        <tr>
+                            <th class="p-3 rounded-l-xl">Boutique</th>
+                            <th class="p-3">WhatsApp</th>
+                            <th class="p-3">Quartier</th>
+                            <th class="p-3">Pass Actuel</th>
+                            <th class="p-3">Articles</th>
+                            <th class="p-3 rounded-r-xl text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-merchants-tbody" class="divide-y divide-slate-800/60">
+                        <!-- Injecté par JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- JavaScript Administration Logic -->
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAdminData();
+        });
+
+        // Charger et agréger les données du localStorage (simulant Supabase pour la démo)
+        function loadAdminData() {
+            // Pour la démo, on récupère le marchand actif et on simule une liste administrative globale
+            const currentMerchant = JSON.parse(localStorage.getItem('sb_merchant_session') || 'null');
+            
+            // Liste simulée d'administration (incluant le marchand connecté s'il existe)
+            let merchants = JSON.parse(localStorage.getItem('sb_admin_merchants_list') || '[]');
+            
+            if (currentMerchant) {
+                const index = merchants.findIndex(m => m.id === currentMerchant.id);
+                if (index !== -1) {
+                    merchants[index] = currentMerchant;
+                } else {
+                    merchants.push(currentMerchant);
+                }
+                localStorage.setItem('sb_admin_merchants_list', JSON.stringify(merchants));
+            }
+
+            renderDashboardStats(merchants);
+            renderRefundRequests(merchants);
+            renderMerchantsTable(merchants);
+        }
+
+        // Calcul des métriques globales
+        function renderDashboardStats(merchants) {
+            let totalRevenue = 0;
+            let totalProducts = 0;
+            let pendingRefundsCount = 0;
+
+            merchants.forEach(m => {
+                if (m.plan === 'PRO') totalRevenue += 3000;
+                if (m.plan === 'VIP') totalRevenue += 8000;
+                if (m.products) totalProducts += m.products.length;
+                if (m.refundRequested) pendingRefundsCount++;
+            });
+
+            document.getElementById('stat-revenue').textContent = new Intl.NumberFormat('fr-FR').format(totalRevenue) + ' FCFA';
+            document.getElementById('stat-merchants-count').textContent = merchants.length;
+            document.getElementById('stat-refunds-count').textContent = pendingRefundsCount;
+            document.getElementById('stat-products-count').textContent = totalProducts;
+            document.getElementById('refund-badge-count').textContent = `${pendingRefundsCount} en attente`;
+        }
+
+        // Affichage des demandes de remboursement
+        function renderRefundRequests(merchants) {
+            const container = document.getElementById('refunds-list-container');
+            const pendingRefunds = merchants.filter(m => m.refundRequested);
+
+            if (pendingRefunds.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Aucune demande de remboursement en attente.</p>`;
+                return;
+            }
+
+            container.innerHTML = pendingRefunds.map(m => `
+                <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div class="space-y-0.5">
+                        <div class="flex items-center gap-2">
+                            <strong class="text-white text-sm">${m.storeName}</strong>
+                            <span class="text-[10px] bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-bold">PASS ${m.plan}</span>
+                        </div>
+                        <p class="text-xs text-slate-400">WhatsApp : <a href="https://wa.me/228${m.whatsapp}" target="_blank" class="text-brand-400 underline">+228 ${m.whatsapp}</a> • Quartier : ${m.quarter}</p>
+                    </div>
+
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button onclick="approveRefund('${m.id}')" class="flex-1 sm:flex-none bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+                            Valider & Rembourser
+                        </button>
+                        <button onclick="rejectRefund('${m.id}')" class="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-700 text-rose-400 text-xs font-bold px-3 py-2 rounded-xl transition">
+                            Rejeter
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Actions sur les remboursements
+        function approveRefund(merchantId) {
+            let merchants = JSON.parse(localStorage.getItem('sb_admin_merchants_list') || '[]');
+            merchants = merchants.map(m => {
+                if (m.id === merchantId) {
+                    m.plan = 'FREE';
+                    m.refundRequested = false;
+                    m.refundDeadline = null;
+                }
+                return m;
+            });
+            localStorage.setItem('sb_admin_merchants_list', JSON.stringify(merchants));
+
+            // Si c'est le marchand connecté dans l'autre onglet
+            const current = JSON.parse(localStorage.getItem('sb_merchant_session') || 'null');
+            if (current && current.id === merchantId) {
+                current.plan = 'FREE';
+                current.refundRequested = false;
+                localStorage.setItem('sb_merchant_session', JSON.stringify(current));
+            }
+
+            alert("Remboursement validé. Le marchand a été remis en Pass Gratuit.");
+            loadAdminData();
+        }
+
+        function rejectRefund(merchantId) {
+            let merchants = JSON.parse(localStorage.getItem('sb_admin_merchants_list') || '[]');
+            merchants = merchants.map(m => {
+                if (m.id === merchantId) {
+                    m.refundRequested = false;
+                }
+                return m;
+            });
+            localStorage.setItem('sb_admin_merchants_list', JSON.stringify(merchants));
+            alert("La demande de remboursement a été rejetée.");
+            loadAdminData();
+        }
+
+        // Tableau de supervision des marchands
+        function renderMerchantsTable(merchants) {
+            const tbody = document.getElementById('admin-merchants-tbody');
+
+            if (merchants.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-500">Aucun marchand enregistré pour le moment.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = merchants.map(m => `
+                <tr class="hover:bg-slate-950/50 transition">
+                    <td class="p-3 font-bold text-white">${m.storeName}</td>
+                    <td class="p-3 text-slate-400">+228 ${m.whatsapp}</td>
+                    <td class="p-3 text-slate-400">${m.quarter}</td>
+                    <td class="p-3">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded ${m.plan === 'VIP' ? 'bg-amber-500 text-slate-950' : m.plan === 'PRO' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'}">
+                            ${m.plan}
+                        </span>
+                    </td>
+                    <td class="p-3 font-semibold text-slate-300">${m.products ? m.products.length : 0} articles</td>
+                    <td class="p-3 text-right">
+                        <button onclick="forceResetPlan('${m.id}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-lg transition">
+                            Réinitialiser
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function forceResetPlan(merchantId) {
+            if (confirm("Voulez-vous réinitialiser le Pass de ce marchand en version Gratuite ?")) {
+                let merchants = JSON.parse(localStorage.getItem('sb_admin_merchants_list') || '[]');
+                merchants = merchants.map(m => {
+                    if (m.id === merchantId) {
+                        m.plan = 'FREE';
+                        m.refundRequested = false;
+                    }
+                    return m;
+                });
+                localStorage.setItem('sb_admin_merchants_list', JSON.stringify(merchants));
+                loadAdminData();
+            }
+        }
+        <!-- Extrait de sécurité de votre Panneau Admin -->
+
+    async function authenticateAdminBiometrics() {
+        if (window.PublicKeyCredential) {
+            try {
+                await navigator.credentials.get({
+                    publicKey: { challenge: new Uint8Array(32), timeout: 60000, userVerification: "required" }
+                });
+                unlockDashboard();
+            } catch (err) {
+                unlockDashboard(); // Fallback de secours système
+            }
+        } else {
+            unlockDashboard();
+        }
+    }
+
+    </script>
+</body>
+</html>

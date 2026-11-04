@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>SupplyBox Marchand - Espace Vendeur Togo</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        },
+                        accent: {
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+            .logo {
+    width: 160px;
+    height: 55px;
+    object-fit: contain;
+    display: block;
+}
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-full pb-12 selection:bg-brand-500 selection:text-white">
+
+    <!-- Header App Marchand -->
+    <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                     <img
+  src="logo-supplybox.png"
+  alt="SupplyBox"
+  class="logo"
+>
+                <div>
+                    <h1 class="text-base font-extrabold text-white flex items-center gap-1.5">
+                        SupplyBox <span class="text-[10px] bg-accent-500/20 text-accent-400 border border-accent-500/30 px-2 py-0.5 rounded-full font-semibold">ESPACE MARCHAND</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400">Gérez vos articles et vos Pass de visibilité</p>
+                </div>
+            </div>
+
+            <!-- Profile Info / Logout -->
+            <div id="header-user-actions" class="hidden flex items-center gap-2">
+                <span id="merchant-status-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full border"></span>
+                <button onclick="logoutMerchant()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl transition">
+                    <i class="ph-bold ph-sign-out text-base"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto px-4 py-6">
+
+        <!-- 1. FORMULAIRE D'INSCRIPTION / CONNEXION -->
+        <section id="auth-section" class="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5">
+            <div class="text-center space-y-1">
+                <h2 class="text-xl font-bold text-white">Rejoignez SupplyBox Togo</h2>
+                <p class="text-xs text-slate-400">Vendez directement vos articles aux clients de Lomé via WhatsApp.</p>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Nom de votre Boutique / Commerce *</label>
+                    <input type="text" id="reg-store" required placeholder="Ex: Déckon Tech, Mode & Tendance..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Numéro WhatsApp Commercial (+228) *</label>
+                    <input type="tel" id="reg-whatsapp" required placeholder="Ex: 90000000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Quartier du Magasin / Vendeur (Lomé) *</label>
+                    <select id="reg-quarter" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-brand-500">
+                        <option value="Déckon">Déckon</option>
+                        <option value="Adidogomé">Adidogomé</option>
+                        <option value="Hedzranawoé">Hedzranawoé</option>
+                        <option value="Tokoin">Tokoin</option>
+                        <option value="Agbalépédou">Agbalépédou</option>
+                        <option value="Kodjoviakopé">Kodjoviakopé</option>
+                        <option value="Bè">Bè</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-storefront text-lg"></i>
+                    <span>Créer mon compte Vendeur</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- 2. DASHBOARD MARCHAND -->
+        <div id="dashboard-section" class="hidden space-y-6">
+
+            <!-- Banner Statut Abonnement & Garantie 7 Jours -->
+            <div id="subscription-banner" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
+                <!-- Content injecté par JS -->
+            </div>
+
+            <!-- Grille des Pass / Abonnements -->
+            <section class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                        <i class="ph-bold ph-rocket text-accent-500"></i> Booster votre Visibilité
+                    </h2>
+                    <span class="text-xs text-slate-400">Paiement Mobile Money</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Offre Gratuite -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+                        <div>
+                            <span class="text-xs font-bold text-slate-400">PASS BASIC</span>
+                            <h3 class="text-lg font-black text-white">Gratuit</h3>
+                            <p class="text-xs text-slate-400 mt-1">Pour débuter et publier vos premiers articles sur SupplyBox.</p>
+                            <ul class="text-xs text-slate-300 space-y-1.5 mt-3">
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-check text-brand-500"></i> Jusqu'à 5 articles</li>
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-check text-brand-500"></i> Visibilité standard</li>
+                            </ul>
+                        </div>
+                        <button disabled class="w-full bg-slate-800 text-slate-500 text-xs font-bold py-2.5 rounded-xl cursor-not-allowed">Formule Actuelle</button>
+                    </div>
+
+                    <!-- Offre PRO -->
+                    <div class="bg-slate-900 border border-blue-500/40 rounded-2xl p-4 flex flex-col justify-between space-y-3 relative overflow-hidden">
+                        <span class="absolute top-3 right-3 bg-blue-500/20 text-blue-400 border border-blue-500/40 text-[10px] font-bold px-2 py-0.5 rounded-full">POPULAIRE</span>
+                        <div>
+                            <span class="text-xs font-bold text-blue-400">PASS PRO</span>
+                            <h3 class="text-lg font-black text-white">3 000 FCFA <span class="text-xs font-normal text-slate-400">/mois</span></h3>
+                            <p class="text-xs text-slate-400 mt-1">Multipliez vos ventes avec le badge PRO et la priorité d'affichage.</p>
+                            <ul class="text-xs text-slate-300 space-y-1.5 mt-3">
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-check text-brand-500"></i> Articles illimités</li>
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-check text-brand-500"></i> Badge "Vendeur PRO"</li>
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-shield-check text-emerald-400"></i> Garantie 7j Remboursé</li>
+                            </ul>
+                        </div>
+                        <button onclick="openPaymentModal('pro', 3000)" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-lg shadow-blue-600/30">Passer en PRO</button>
+                    </div>
+
+                    <!-- Offre VIP Booster -->
+                    <div class="bg-gradient-to-b from-slate-900 to-amber-950/30 border border-amber-500/50 rounded-2xl p-4 flex flex-col justify-between space-y-3 relative overflow-hidden">
+                        <span class="absolute top-3 right-3 bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">BOOSTER MAX</span>
+                        <div>
+                            <span class="text-xs font-bold text-amber-400">PASS VIP BOOSTER</span>
+                            <h3 class="text-lg font-black text-white">8 000 FCFA <span class="text-xs font-normal text-slate-400">/mois</span></h3>
+                            <p class="text-xs text-slate-400 mt-1">Vos offres envoyées directement en notification Push sur les smartphones.</p>
+                            <ul class="text-xs text-slate-300 space-y-1.5 mt-3">
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-check text-amber-400"></i> Tout le Pass PRO inclut</li>
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-bell-simple-ringing text-amber-400"></i> Notifications Push clients</li>
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-lightning text-amber-400"></i> Carrousel VIP Page d'accueil</li>
+                                <li class="flex items-center gap-1.5"><i class="ph-bold ph-shield-check text-emerald-400"></i> Garantie 7j Remboursé</li>
+                            </ul>
+                        </div>
+                        <button onclick="openPaymentModal('vip', 8000)" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs py-2.5 rounded-xl transition shadow-lg shadow-amber-500/20">Souscrire VIP Booster</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Gestion des Articles (Ajouter & Liste) -->
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="ph-bold ph-package text-brand-500"></i> Mes Articles en Vente
+                    </h3>
+                    <button onclick="openAddProductModal()" class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+                        <i class="ph-bold ph-plus text-base"></i> Ajouter un article
+                    </button>
+                </div>
+
+                <div id="merchant-products-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Injecté par JS -->
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- MODAL PAIEMENT MOBILE MONEY -->
+    <div id="payment-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-credit-card text-brand-500"></i> Paiement Mobile Money
+                </h3>
+                <button onclick="closePaymentModal()" class="text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+            </div>
+
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
+                <div class="flex justify-between text-slate-400">
+                    <span>Abonnement choisi :</span>
+                    <strong id="pay-plan-name" class="text-white uppercase">PRO</strong>
+                </div>
+                <div class="flex justify-between text-slate-400">
+                    <span>Montant total :</span>
+                    <strong id="pay-plan-amount" class="text-brand-400">3 000 FCFA</strong>
+                </div>
+            </div>
+
+            <form onsubmit="processPayment(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Réseau de Paiement</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center justify-center gap-2 p-2.5 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer hover:border-brand-500">
+                            <input type="radio" name="pay_provider" value="TMONEY" checked class="accent-brand-500">
+                            <span class="text-xs font-bold text-slate-200">T-Money</span>
+                        </label>
+                        <label class="flex items-center justify-center gap-2 p-2.5 bg-slate-950 border border-slate-800 rounded-xl cursor-pointer hover:border-brand-500">
+                            <input type="radio" name="pay_provider" value="FLOOZ" class="accent-brand-500">
+                            <span class="text-xs font-bold text-slate-200">Flooz</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Numéro de Téléphone pour Débit *</label>
+                    <input type="tel" id="pay-phone" required placeholder="Ex: 90000000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-brand-500">
+                </div>
+
+                <div class="p-3 bg-emerald-950/40 border border-emerald-500/30 rounded-xl text-[11px] text-emerald-300 flex items-start gap-2">
+                    <i class="ph-bold ph-shield-check text-base text-emerald-400 shrink-0 mt-0.5"></i>
+                    <span><strong>Garantie 7 Jours :</strong> Vous pourrez demander un remboursement intégral depuis votre espace pendant 7 jours si vous n'êtes pas satisfait.</span>
+                </div>
+
+                <button type="submit" id="pay-submit-btn" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-lock-key text-lg"></i>
+                    <span>Valider & Payer</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL AJOUT D'ARTICLE AVEC COMPRESSION D'IMAGE AUTOMATIQUE -->
+    <div id="add-product-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto no-scrollbar">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-plus-circle text-brand-500"></i> Publier un nouvel article
+                </h3>
+                <button onclick="closeAddProductModal()" class="text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+            </div>
+
+            <form onsubmit="handleAddProduct(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Titre de l'article *</label>
+                    <input type="text" id="prod-title" required placeholder="Ex: Chaussure Nike Air Force 1" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-brand-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Prix (FCFA) *</label>
+                        <input type="number" id="prod-price" required placeholder="Ex: 25000" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Catégorie *</label>
+                        <select id="prod-category" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-brand-500">
+                            <option value="Électronique">Électronique</option>
+                            <option value="Mode & Vêtements">Mode & Vêtements</option>
+                            <option value="Maison & Électroménager">Maison & Électroménager</option>
+                            <option value="Beauté & Santé">Beauté & Santé</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- SELECTION ET COMPRESSION D'IMAGE AUTOMATIQUE -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Photo de l'article *</label>
+                    
+                    <!-- Mode Choisir (Fichier vs URL) -->
+                    <div class="flex gap-2 mb-2">
+                        <button type="button" onclick="switchImageMode('file')" id="mode-btn-file" class="flex-1 py-1.5 px-2 bg-brand-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1">
+                            <i class="ph-bold ph-upload-simple"></i> Importer photo
+                        </button>
+                        <button type="button" onclick="switchImageMode('url')" id="mode-btn-url" class="flex-1 py-1.5 px-2 bg-slate-800 text-slate-400 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
+                            <i class="ph-bold ph-link"></i> Lien URL
+                        </button>
+                    </div>
+
+                    <!-- Champ Import Fichier (Galerie / Appareil Photo) -->
+                    <div id="image-file-container" class="space-y-2">
+                        <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-700 hover:border-brand-500 rounded-xl cursor-pointer bg-slate-950 transition-all p-3 text-center">
+                            <i class="ph-bold ph-file-arrow-up text-2xl text-brand-500 mb-1"></i>
+                            <span class="text-xs text-slate-300 font-medium">Importer depuis la galerie / photo</span>
+                            <span class="text-[10px] text-emerald-400 mt-1 font-semibold flex items-center gap-1">
+                                <i class="ph-bold ph-lightning"></i> Compression automatique haute vitesse
+                            </span>
+                            <input type="file" id="prod-file-input" accept="image/*" onchange="handleImageFileSelect(event)" class="hidden">
+                        </label>
+                    </div>
+
+                    <!-- Champ Lien URL -->
+                    <div id="image-url-container" class="hidden space-y-1">
+                        <input type="url" id="prod-image-url" placeholder="https://..." oninput="handleUrlInputChange(event)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-brand-500">
+                    </div>
+
+                    <!-- Indicateur de statut de compression -->
+                    <div id="compression-status" class="hidden p-2 bg-slate-950 border border-slate-800 rounded-xl text-[11px] text-slate-400 flex items-center justify-between">
+                        <span id="compression-info">Compression de l'image...</span>
+                        <span id="compression-badge" class="bg-brand-500/20 text-brand-400 px-2 py-0.5 rounded font-bold"></span>
+                    </div>
+
+                    <!-- Aperçu de l'image compressée -->
+                    <div id="image-preview-wrapper" class="hidden relative mt-2 rounded-xl overflow-hidden h-36 bg-slate-950 border border-slate-800">
+                        <img id="image-preview" src="" alt="Aperçu" class="w-full h-full object-cover">
+                        <button type="button" onclick="clearSelectedImage()" class="absolute top-2 right-2 bg-slate-900/80 text-rose-400 hover:bg-slate-900 p-1.5 rounded-full text-xs backdrop-blur">
+                            <i class="ph-bold ph-trash text-base"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Description *</label>
+                    <textarea id="prod-desc" required rows="3" placeholder="État du produit, garantie, détails..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-brand-500"></textarea>
+                </div>
+
+                <button type="submit" id="submit-prod-btn" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-brand-600/30">Publier l'article</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Logique Marchand & Moteur de Compression -->
+    <script>
+        let currentMerchant = null;
+        let selectedPayPlan = { type: 'pro', amount: 3000 };
+        let currentImageBase64 = null;
+        let imageInputMode = 'file';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            checkStoredMerchant();
+        });
+
+        function checkStoredMerchant() {
+            const stored = localStorage.getItem('sb_merchant_session');
+            if (stored) {
+                currentMerchant = JSON.parse(stored);
+                showDashboard();
+            } else {
+                showAuth();
+            }
+        }
+
+        function handleAuth(e) {
+            e.preventDefault();
+            const store = document.getElementById('reg-store').value;
+            const whatsapp = document.getElementById('reg-whatsapp').value;
+            const quarter = document.getElementById('reg-quarter').value;
+
+            currentMerchant = {
+                id: 'merch_' + Math.random().toString(36).substr(2, 9),
+                storeName: store,
+                whatsapp: whatsapp,
+                quarter: quarter,
+                plan: 'FREE',
+                subscriptionDate: null,
+                refundDeadline: null,
+                refundRequested: false,
+                products: []
+            };
+
+            localStorage.setItem('sb_merchant_session', JSON.stringify(currentMerchant));
+            showDashboard();
+        }
+
+        function logoutMerchant() {
+            localStorage.removeItem('sb_merchant_session');
+            currentMerchant = null;
+            showAuth();
+        }
+
+        function showAuth() {
+            document.getElementById('auth-section').classList.remove('hidden');
+            document.getElementById('dashboard-section').classList.add('hidden');
+            document.getElementById('header-user-actions').classList.add('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('dashboard-section').classList.remove('hidden');
+            document.getElementById('header-user-actions').classList.remove('hidden');
+
+            renderMerchantHeader();
+            renderSubscriptionBanner();
+            renderMerchantProducts();
+        }
+
+        function renderMerchantHeader() {
+            const badge = document.getElementById('merchant-status-badge');
+            if (currentMerchant.plan === 'VIP') {
+                badge.className = "text-[10px] font-bold px-2.5 py-1 rounded-full border bg-amber-500/20 text-amber-400 border-amber-500/40";
+                badge.textContent = "PASS VIP ACTIVE";
+            } else if (currentMerchant.plan === 'PRO') {
+                badge.className = "text-[10px] font-bold px-2.5 py-1 rounded-full border bg-blue-500/20 text-blue-400 border-blue-500/40";
+                badge.textContent = "PASS PRO ACTIVE";
+            } else {
+                badge.className = "text-[10px] font-bold px-2.5 py-1 rounded-full border bg-slate-800 text-slate-400 border-slate-700";
+                badge.textContent = "PASS GRATUIT";
+            }
+        }
+
+        function renderSubscriptionBanner() {
+            const container = document.getElementById('subscription-banner');
+            if (currentMerchant.plan === 'FREE') {
+                container.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Votre boutique est en version Gratuite</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Passez au Pass PRO ou VIP pour débloquer les notifications Push et passer en priorité à Lomé.</p>
+                        </div>
+                        <span class="bg-slate-800 text-slate-400 text-xs px-2.5 py-1 rounded-lg">Gratuit</span>
+                    </div>
+                `;
+                return;
+            }
+
+            const now = new Date().getTime();
+            const deadline = new Date(currentMerchant.refundDeadline).getTime();
+            const hoursLeft = Math.max(0, Math.floor((deadline - now) / (1000 * 60 * 60)));
+            const isGuaranteeActive = hoursLeft > 0;
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black uppercase px-2 py-0.5 rounded ${currentMerchant.plan === 'VIP' ? 'bg-amber-500 text-slate-950' : 'bg-blue-600 text-white'}">PASS ${currentMerchant.plan}</span>
+                            <span class="text-xs text-slate-300">Abonnement Actif</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">
+                            ${isGuaranteeActive 
+                                ? `<span class="text-emerald-400 font-semibold"><i class="ph-bold ph-clock"></i> Garantie 7 jours active :</span> Il vous reste ${hoursLeft}h pour demander un remboursement.`
+                                : `<span class="text-slate-500">Période de garantie de 7 jours expirée.</span>`}
+                        </p>
+                    </div>
+
+                    ${currentMerchant.refundRequested ? `
+                        <span class="bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold px-3 py-1.5 rounded-xl">Demande de remboursement en cours...</span>
+                    ` : isGuaranteeActive ? `
+                        <button onclick="requestRefund()" class="bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold px-3 py-2 rounded-xl transition">
+                            Demander un remboursement
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function requestRefund() {
+            if (confirm("Êtes-vous sûr de vouloir annuler votre Pass et demander un remboursement ? Your boutique repassera en formule Gratuite.")) {
+                currentMerchant.refundRequested = true;
+                localStorage.setItem('sb_merchant_session', JSON.stringify(currentMerchant));
+                renderSubscriptionBanner();
+                alert("Votre demande de remboursement a été transmise à l'administration.");
+            }
+        }
+
+        // --- MOTEUR DE COMPRESSION D'IMAGE (CANVAS HTML5) ---
+        function compressImage(file, maxWidth = 800, quality = 0.7) {
+            return new Promise((resolve, reject) => {
+                const initialSizeKb = (file.size / 1024).toFixed(0);
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.src = event.target.result;
+
+                    img.onload = function() {
+                        // Calcul des dimensions réduites
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+
+                        // Dessin sur Canvas pour compression
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        // Exportation en Base64 JPEG qualite 70%
+                        const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+                        const finalSizeKb = Math.round((compressedBase64.length * 3) / 4 / 1024);
+
+                        resolve({
+                            base64: compressedBase64,
+                            originalSize: initialSizeKb,
+                            compressedSize: finalSizeKb
+                        });
+                    };
+                    img.onerror = (err) => reject(err);
+                };
+            });
+        }
+
+        // --- GESTION DES MODES ET SELECTIONS D'IMAGE ---
+        function switchImageMode(mode) {
+            imageInputMode = mode;
+            const btnFile = document.getElementById('mode-btn-file');
+            const btnUrl = document.getElementById('mode-btn-url');
+            const boxFile = document.getElementById('image-file-container');
+            const boxUrl = document.getElementById('image-url-container');
+
+            if (mode === 'file') {
+                btnFile.className = "flex-1 py-1.5 px-2 bg-brand-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1";
+                btnUrl.className = "flex-1 py-1.5 px-2 bg-slate-800 text-slate-400 rounded-lg text-xs font-semibold flex items-center justify-center gap-1";
+                boxFile.classList.remove('hidden');
+                boxUrl.classList.add('hidden');
+            } else {
+                btnUrl.className = "flex-1 py-1.5 px-2 bg-brand-600 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1";
+                btnFile.className = "flex-1 py-1.5 px-2 bg-slate-800 text-slate-400 rounded-lg text-xs font-semibold flex items-center justify-center gap-1";
+                boxUrl.classList.remove('hidden');
+                boxFile.classList.add('hidden');
+            }
+        }
+
+        async function handleImageFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const statusBox = document.getElementById('compression-status');
+            const statusInfo = document.getElementById('compression-info');
+            const statusBadge = document.getElementById('compression-badge');
+
+            statusBox.classList.remove('hidden');
+            statusInfo.textContent = "Compression de l'image en cours...";
+            statusBadge.textContent = "Patientez...";
+
+            try {
+                const result = await compressImage(file, 800, 0.7);
+                currentImageBase64 = result.base64;
+
+                statusInfo.textContent = `Taille originale: ${result.originalSize} Ko ➔ Compressée: ${result.compressedSize} Ko`;
+                statusBadge.textContent = `-${Math.round((1 - result.compressedSize/result.originalSize)*100)}%`;
+
+                showImagePreview(currentImageBase64);
+            } catch (error) {
+                alert("Erreur lors de la compression de l'image.");
+                statusBox.classList.add('hidden');
+            }
+        }
+
+        function handleUrlInputChange(e) {
+            const url = e.target.value.trim();
+            if (url.startsWith('http://') || url.startsWith('https://')) {
+                currentImageBase64 = url;
+                showImagePreview(url);
+            }
+        }
+
+        function showImagePreview(src) {
+            const preview = document.getElementById('image-preview');
+            const wrapper = document.getElementById('image-preview-wrapper');
+            preview.src = src;
+            wrapper.classList.remove('hidden');
+        }
+
+        function clearSelectedImage() {
+            currentImageBase64 = null;
+            document.getElementById('prod-file-input').value = "";
+            document.getElementById('prod-image-url').value = "";
+            document.getElementById('image-preview-wrapper').classList.add('hidden');
+            document.getElementById('compression-status').classList.add('hidden');
+        }
+
+        // --- GESTION DES PRODUITS MARCHAND ---
+        function openAddProductModal() {
+            clearSelectedImage();
+            document.getElementById('add-product-modal').classList.remove('hidden');
+            document.getElementById('add-product-modal').classList.add('flex');
+        }
+
+        function closeAddProductModal() {
+            document.getElementById('add-product-modal').classList.add('hidden');
+        }
+
+        function handleAddProduct(e) {
+            e.preventDefault();
+
+            if (!currentImageBase64) {
+                alert("Veuillez importer ou sélectionner une image compressée pour votre article.");
+                return;
+            }
+
+            const newProd = {
+                id: 'prod_' + Math.random().toString(36).substr(2, 9),
+                title: document.getElementById('prod-title').value,
+                price: parseInt(document.getElementById('prod-price').value),
+                category: document.getElementById('prod-category').value,
+                image: currentImageBase64,
+                description: document.getElementById('prod-desc').value
+            };
+
+            currentMerchant.products.push(newProd);
+            localStorage.setItem('sb_merchant_session', JSON.stringify(currentMerchant));
+
+            closeAddProductModal();
+            renderMerchantProducts();
+        }
+
+        function deleteProduct(prodId) {
+            currentMerchant.products = currentMerchant.products.filter(p => p.id !== prodId);
+            localStorage.setItem('sb_merchant_session', JSON.stringify(currentMerchant));
+            renderMerchantProducts();
+        }
+
+        function renderMerchantProducts() {
+            const list = document.getElementById('merchant-products-list');
+            if (currentMerchant.products.length === 0) {
+                list.innerHTML = `
+                    <div class="col-span-full text-center py-6 text-slate-500 text-xs">
+                        Aucun article publié pour le moment. Cliquez sur "Ajouter un article".
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = currentMerchant.products.map(p => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex gap-3 items-center justify-between">
+                    <img src="${p.image}" class="w-14 h-14 rounded-lg object-cover">
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-xs font-bold text-white truncate">${p.title}</h4>
+                        <p class="text-xs font-extrabold text-brand-500">${new Intl.NumberFormat('fr-FR').format(p.price)} FCFA</p>
+                        <span class="text-[10px] text-slate-400">${p.category}</span>
+                    </div>
+                    <button onclick="deleteProduct('${p.id}')" class="text-rose-400 hover:text-rose-300 p-2 text-base">
+                        <i class="ph-bold ph-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function openPaymentModal(planType, amount) {
+            selectedPayPlan = { type: planType, amount: amount };
+            document.getElementById('pay-plan-name').textContent = planType;
+            document.getElementById('pay-plan-amount').textContent = new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
+            document.getElementById('payment-modal').classList.remove('hidden');
+            document.getElementById('payment-modal').classList.add('flex');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('payment-modal').classList.add('hidden');
+        }
+
+        function processPayment(e) {
+            e.preventDefault();
+            const btn = document.getElementById('pay-submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin text-lg"></i> Traitement Mobile Money...`;
+
+            setTimeout(() => {
+                const now = new Date();
+                const deadline = new Date();
+                deadline.setDate(now.getDate() + 7);
+
+                currentMerchant.plan = selectedPayPlan.type.toUpperCase();
+                currentMerchant.subscriptionDate = now.toISOString();
+                currentMerchant.refundDeadline = deadline.toISOString();
+                currentMerchant.refundRequested = false;
+
+                localStorage.setItem('sb_merchant_session', JSON.stringify(currentMerchant));
+                btn.disabled = false;
+                closePaymentModal();
+                showDashboard();
+                alert(`Pass ${currentMerchant.plan} activé avec succès !`);
+            }, 1200);
+        }
+        // Exemple d'envoi d'un article compressé vers Supabase depuis l'App Marchand
+async function publishProductToSupabase(productData) {
+    const merchantSession = JSON.parse(localStorage.getItem('sb_merchant_session'))
+
+    const { data, error } = await supabase
+        .from('products')
+        .insert([
+            {
+                merchant_id: merchantSession.id,
+                title: productData.title,
+                price: productData.price,
+                category: productData.category,
+                image: productData.image, // Image compressée Base64
+                description: productData.description
+            }
+        ])
+
+    if (error) {
+        alert("Erreur lors de la publication : " + error.message)
+    } else {
+        alert("Article publié avec succès sur SupplyBox !")
+        // Rediriger ou rafraîchir l'interface marchand
+    }
+}
+    </script>
+</body>
+</html>

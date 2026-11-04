@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>SupplyBox Togo - Achats & Bonnes Affaires à Lomé</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SDK Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#f0fdf4', 500: '#22c55e', 600: '#16a34a', 700: '#15803d' },
+                        accent: { 500: '#f97316', 600: '#ea580c' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .logo { width: 150px; height: 50px; object-fit: contain; display: block; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-full pb-20 md:pb-8 selection:bg-brand-500 selection:text-white">
+
+    <!-- Top Header Sticky -->
+    <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <img src="logo-supplybox.png" alt="SupplyBox" class="logo">
+                    <div>
+                        <h1 class="text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5">
+                            SupplyBox <span class="text-xs bg-brand-500/20 text-brand-500 border border-brand-500/30 px-1.5 py-0.5 rounded-full font-semibold">TG</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">Le marché direct de Lomé</p>
+                    </div>
+                </div>
+
+                <button id="push-btn" onclick="togglePushNotifications()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-2 rounded-xl text-xs font-semibold transition-all">
+                    <i id="push-icon" class="ph-bold ph-bell-simple text-amber-400 text-base"></i>
+                    <span id="push-text" class="hidden sm:inline">Alertes VIP</span>
+                </button>
+            </div>
+
+            <div class="relative">
+                <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                <input type="text" id="search-input" oninput="filterProducts()" placeholder="Rechercher un produit, une marque, un vêtement..." class="w-full bg-slate-800/90 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand-500 transition-all">
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-4 space-y-6">
+        <!-- Section Offres Flash VIP -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                    <i class="ph-fill ph-lightning text-amber-400"></i> Offres Flash VIP du Jour
+                </h2>
+                <span class="text-xs text-slate-400">Marchands Boostés</span>
+            </div>
+            <div id="vip-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-2 scroll-smooth"></div>
+        </section>
+
+        <!-- Filtres par Quartier & Catégorie -->
+        <section class="space-y-3">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                <span class="text-xs text-slate-400 flex items-center gap-1 whitespace-nowrap"><i class="ph-bold ph-map-pin"></i> Quartier :</span>
+                <div id="quarter-filters" class="flex items-center gap-2"></div>
+            </div>
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1" id="category-filters"></div>
+        </section>
+
+        <!-- Grille de Produits -->
+        <section class="space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-storefront text-brand-500"></i> Articles disponibles
+                    <span id="product-count" class="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full font-normal">0</span>
+                </h2>
+            </div>
+            <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4"></div>
+            
+            <div id="empty-state" class="hidden text-center py-12 space-y-3">
+                <div class="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mx-auto text-slate-500">
+                    <i class="ph-bold ph-package-open text-3xl"></i>
+                </div>
+                <p class="text-slate-300 font-medium text-sm">Aucun produit ne correspond à votre recherche.</p>
+                <button onclick="resetFilters()" class="text-xs text-brand-500 underline hover:text-brand-400">Réinitialiser les filtres</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- JavaScript Logique Client & Supabase Live Sync -->
+    <script>
+        // Remplacez par vos identifiants Supabase réels
+        const SUPABASE_URL = 'VOTRE_SUPABASE_URL';
+        const SUPABASE_ANON_KEY = 'VOTRE_SUPABASE_ANON_KEY';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let allProducts = [];
+        let selectedQuarter = "Tous";
+        let selectedCategory = "Toutes";
+        const QUARTERS = ["Tous", "Déckon", "Adidogomé", "Hedzranawoé", "Tokoin", "Agbalépédou", "Kodjoviakopé", "Bè"];
+        const CATEGORIES = ["Toutes", "Électronique", "Mode & Vêtements", "Maison & Électroménager", "Beauté & Santé"];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderFilters();
+            fetchProductsFromSupabase();
+
+            // Écouteur Realtime Supabase pour synchronisation instantanée
+            supabaseClient
+                .channel('public:products')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+                    fetchProductsFromSupabase();
+                })
+                .subscribe();
+        });
+
+        async function fetchProductsFromSupabase() {
+            const { data, error } = await supabaseClient
+                .from('products')
+                .select(`*, merchants ( store_name, whatsapp, quarter, plan_type )`)
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error("Erreur de chargement Supabase:", error);
+                // Fallback de démonstration si les clés ne sont pas encore configurées
+                allProducts = getMockFallbackProducts();
+            } else if (data && data.length > 0) {
+                allProducts = data.map(item => ({
+                    id: item.id,
+                    title: item.title,
+                    price: item.price,
+                    category: item.category,
+                    quarter: item.merchants?.quarter || 'Lomé',
+                    merchant: item.merchants?.store_name || 'Boutique SupplyBox',
+                    merchantType: item.merchants?.plan_type || 'FREE',
+                    whatsapp: item.merchants?.whatsapp || '22892583356',
+                    image: item.image,
+                    description: item.description
+                }));
+            } else {
+                allProducts = getMockFallbackProducts();
+            }
+
+            renderVIPCarousel();
+            filterProducts();
+        }
+
+        function getMockFallbackProducts() {
+            return [
+                {
+                    id: 1,
+                    title: "iPhone 13 Pro Max 256GB Impeccable",
+                    price: 450000,
+                    category: "Électronique",
+                    quarter: "Déckon",
+                    merchant: "Déckon Tech Store",
+                    merchantType: "VIP",
+                    whatsapp: "22892583356",
+                    image: "https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=500&q=80",
+                    description: "iPhone en parfait état, vendu avec accessoires d'origine."
+                }
+            ];
+        }
+
+        function formatPrice(amount) {
+            return new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
+        }
+
+        function renderFilters() {
+            document.getElementById('quarter-filters').innerHTML = QUARTERS.map(q => `
+                <button onclick="setQuarter('${q}')" class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${selectedQuarter === q ? 'bg-brand-600 text-white shadow' : 'bg-slate-800 text-slate-300'}">${q}</button>
+            `).join('');
+
+            document.getElementById('category-filters').innerHTML = CATEGORIES.map(c => `
+                <button onclick="setCategory('${c}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === c ? 'bg-accent-500 text-white shadow' : 'bg-slate-800 text-slate-300'}">${c}</button>
+            `).join('');
+        }
+
+        function renderVIPCarousel() {
+            const carousel = document.getElementById('vip-carousel');
+            const vipProducts = allProducts.filter(p => p.merchantType === 'VIP');
+            carousel.innerHTML = vipProducts.map(p => `
+                <div class="min-w-[240px] bg-slate-800 border border-amber-500/30 p-2.5 rounded-2xl flex gap-3 items-center">
+                    <img src="${p.image}" class="w-16 h-16 rounded-xl object-cover">
+                    <div class="flex-1 min-w-0">
+                        <span class="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full">VIP</span>
+                        <h4 class="text-xs font-bold text-white truncate">${p.title}</h4>
+                        <p class="text-xs font-extrabold text-brand-500">${formatPrice(p.price)}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterProducts() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const filtered = allProducts.filter(p => {
+                return (selectedQuarter === "Tous" || p.quarter === selectedQuarter) &&
+                       (selectedCategory === "Toutes" || p.category === selectedCategory) &&
+                       (p.title.toLowerCase().includes(query) || p.merchant.toLowerCase().includes(query));
+            });
+
+            document.getElementById('product-count').textContent = filtered.length;
+            const grid = document.getElementById('product-grid');
+            const empty = document.getElementById('empty-state');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = filtered.map(p => `
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden flex flex-col justify-between shadow-lg">
+                    <div class="relative aspect-square bg-slate-950">
+                        <img src="${p.image}" class="w-full h-full object-cover">
+                        <span class="absolute bottom-2 right-2 bg-slate-900/80 text-slate-300 text-[10px] px-2 py-0.5 rounded font-medium">${p.quarter}</span>
+                    </div>
+                    <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                        <div>
+                            <p class="text-[10px] text-slate-400">${p.merchant}</p>
+                            <h3 class="text-xs font-bold text-white line-clamp-2">${p.title}</h3>
+                        </div>
+                        <div class="pt-2 border-t border-slate-700 space-y-2">
+                            <p class="text-sm font-black text-brand-500">${formatPrice(p.price)}</p>
+                            <a href="https://wa.me/228${p.whatsapp}?text=Bonjour, intéressé par ${encodeURIComponent(p.title)} vu sur SupplyBox Togo." target="_blank" class="w-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold py-2 rounded-xl flex items-center justify-center gap-1.5 shadow">
+                                <i class="ph-bold ph-whatsapp-logo text-base"></i> Commander
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setQuarter(q) { selectedQuarter = q; renderFilters(); filterProducts(); }
+        function setCategory(c) { selectedCategory = c; renderFilters(); filterProducts(); }
+        function resetFilters() { selectedQuarter = "Tous"; selectedCategory = "Toutes"; document.getElementById('search-input').value = ""; renderFilters(); filterProducts(); }
+        function togglePushNotifications() { alert("Alertes VIP Push activées ! Vous recevrez les notifications à Lomé."); }
+    </script>
+</body>
+</html>
