@@ -1,96 +1,49 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-// Configuration Supabase officielle
-const SUPABASE_URL = 'https://btkvexlwkxobuylycnug.supabase.co'
-const SUPABASE_ANON_KEY = 'sb_publishable_SsmIsG5aQF9xK3TRZRCdVw_WaQjmlhk'
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-
-// Canal officiel rattaché
-export const OFFICIAL_SUPPORT_PHONE = '92485866'
-
-let allProducts = []
-
-// Charger les produits et les marchands depuis Supabase
-export async function fetchProductsFromSupabase() {
-    const { data, error } = await supabase
-        .from('products')
-        .select(`
-            *,
-            merchants (
-                store_name,
-                whatsapp,
-                quarter,
-                plan_type,
-                official_contact
-            )
-        `)
-        .order('created_at', { ascending: false })
-
-    if (error) {
-        console.error("Erreur de chargement des produits :", error)
-        return []
-    }
-
-    // Mapper les données pour la grille client
-    allProducts = data.map(item => ({
-        id: item.id,
-        title: item.title,
-        price: item.price,
-        category: item.category,
-        quarter: item.merchants ? item.merchants.quarter : 'Lomé',
-        merchant: item.merchants ? item.merchants.store_name : 'Marchand SupplyBox',
-        merchantType: item.merchants ? item.merchants.plan_type : 'FREE',
-        whatsapp: item.merchants ? item.merchants.whatsapp : OFFICIAL_SUPPORT_PHONE,
-        image: item.image,
-        description: item.description
-    }))
-
-    if (typeof window.renderVIPCarousel === 'function') window.renderVIPCarousel(allProducts)
-    if (typeof window.filterProducts === 'function') window.filterProducts(allProducts)
-
-    return allProducts
+// La clé publique est conçue pour le navigateur. Les droits sont contrôlés par RLS.
+export const db = createClient(
+  'https://btkvexlwkxobuylycnug.supabase.co',
+  'sb_publishable_SsmIsG5aQF9xK3TRZRCdVw_WaQjmlhk'
+);
+export const support = '22892485866';
+export const money = n => new Intl.NumberFormat('fr-FR').format(Number(n)) + ' FCFA';
+export const date = s => s ? new Intl.DateTimeFormat('fr-FR', {dateStyle:'medium'}).format(new Date(s)) : '—';
+export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const imageUrl = s => typeof s === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(s) ? s : '';
+export const statusNames = {pending:'À vérifier', approved:'Activé', rejected:'Refusé', refund_requested:'Remboursement demandé', refunded:'Remboursé'};
+export const effectivePlan = m => m?.plan_expires_at && new Date(m.plan_expires_at) > new Date() && ['PRO','VIP'].includes(m.plan_type) ? m.plan_type : 'FREE';
+export async function rpc(name, args = {}) {
+  const {data,error} = await db.rpc(name,args);
+  if (error) throw error;
+  return data;
 }
-
-// Publication d'un produit par un marchand avec image compressée
-export async function publishProductToSupabase(productData) {
-    const merchantSession = JSON.parse(localStorage.getItem('sb_merchant_session') || '{}')
-
-    if (!merchantSession.id) {
-        alert("Veuillez vous connecter à votre compte marchand.")
-        return false
-    }
-
-    const { data, error } = await supabase
-        .from('products')
-        .insert([
-            {
-                merchant_id: merchantSession.id,
-                title: productData.title,
-                price: productData.price,
-                category: productData.category,
-                image: productData.image,
-                description: productData.description
-            }
-        ])
-
-    if (error) {
-        alert("Erreur lors de la publication : " + error.message)
-        return false
-    } else {
-        alert("Article publié avec succès sur SupplyBox !")
-        await fetchProductsFromSupabase()
-        return true
-    }
+export function message(el, text, error = false) {
+  el.textContent = text;
+  el.className = 'notice' + (error ? ' error' : '');
+  el.hidden = !text;
 }
-
-// Synchronisation temps réel
-supabase
-  .channel('public:products')
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
-    fetchProductsFromSupabase()
-  })
-  .subscribe()
-
-window.addEventListener('DOMContentLoaded', () => {
-    fetchProductsFromSupabase()
-})
+export function errorText(e) {
+  const msg = e?.message || 'Une erreur est survenue.';
+  if (/duplicate key|unique constraint/i.test(msg)) return 'Cette référence ou demande existe déjà.';
+  if (/Invalid login credentials/i.test(msg)) return 'Adresse e-mail ou mot de passe incorrect.';
+  if (/Email not confirmed/i.test(msg)) return 'Confirmez votre adresse e-mail avant de vous connecter.';
+  if (/fetch|network/i.test(msg)) return 'Connexion au service impossible. Réessayez plus tard.';
+  return msg;
+}
+export function shell() {
+  const page = document.body.dataset.page;
+  const link = (id, href, label) => `<a href="${href}" ${page === id ? 'aria-current="page"' : ''}>${label}</a>`;
+  document.querySelector('#site-header').innerHTML = `<nav class="wrap nav" aria-label="Navigation principale">
+    <a class="brand" href="index.html"><span class="mark">SB</span>SupplyBox <small>TG</small></a>
+    <div class="navlinks">${link('market','index.html','Catalogue')}${link('merchant','supplybox_merchant_app.html','Marchands')}</div>
+  </nav>`;
+  document.querySelector('#site-footer').innerHTML = `<div class="wrap foot"><span>SupplyBox Togo · Marché local</span>
+    <span><a href="https://wa.me/${support}" target="_blank" rel="noopener noreferrer">Support WhatsApp</a> ·
+    <a href="supplybox_admin_dashboard.html">Administration</a></span></div>`;
+}
+export async function busy(form, task, notice) {
+  const buttons = [...form.querySelectorAll('button')];
+  buttons.forEach(b => b.disabled = true);
+  try { await task(); } catch (e) { message(notice,errorText(e),true); }
+  finally { buttons.forEach(b => b.disabled = false); }
+}
